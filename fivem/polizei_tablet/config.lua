@@ -76,7 +76,8 @@ Config.Scanner = {
 Config.Datenbank = {
     TabellenAnlegen = true,    -- fehlende mdt_-Tabellen beim Start automatisch anlegen (aus sql/polizei_tablet.sql)
     Lizenzen = true,           -- Tabelle user_licenses (esx_license)
-    Telefonspalte = nil,       -- z. B. 'phone_number', falls dein Handy-Skript die Nummer in users speichert
+    Telefonspalte = 'auto',    -- Telefonnummer vom Handy-Skript: 'auto' sucht users.phone_number, sonst Spaltenname, false = aus.
+                               -- Beamte koennen die Nummer ausserdem in der Akte eintragen (hat Vorrang).
 }
 
 -- Bussgelder: 'billing' = Rechnung ueber esx_billing, 'direkt' = sofort vom Bankkonto abbuchen, 'aus' = nur eintragen

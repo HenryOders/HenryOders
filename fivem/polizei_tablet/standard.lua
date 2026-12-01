@@ -29,6 +29,6 @@ Config.Scanner = standard(Config.Scanner, {
 })
 Config.Scanner.Tasten = standard(Config.Scanner.Tasten, { AnAus = 'F5', Sperren = 'NUMPAD5', Akte = 'NUMPAD6' })
 
-Config.Datenbank = standard(Config.Datenbank, { TabellenAnlegen = true, Lizenzen = true })
+Config.Datenbank = standard(Config.Datenbank, { TabellenAnlegen = true, Lizenzen = true, Telefonspalte = 'auto' })
 Config.Funkcodes = Config.Funkcodes or {}
 Config.Alphabet = Config.Alphabet or {}

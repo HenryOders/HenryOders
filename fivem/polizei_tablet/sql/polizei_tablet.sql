@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS `mdt_personen` (
     `identifier` VARCHAR(60) NOT NULL,
     `notizen` TEXT NULL,
+    `telefon` VARCHAR(30) NULL,
     `foto` VARCHAR(255) NULL,
     `gefaehrlich` TINYINT(1) NOT NULL DEFAULT 0,
     `geaendert` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

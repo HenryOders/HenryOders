@@ -56,6 +56,7 @@ const IC = {
   stift: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   sirene: '<path d="M7 18v-5.5a5 5 0 0 1 10 0V18"/><path d="M5 18h14v3H5z"/><path d="M12 2.5v2M4.6 5.6 6 7M19.4 5.6 18 7"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.01"/>',
+  telefon: '<path d="M5.2 4h3.1l1.6 4.1-2 1.3a10.8 10.8 0 0 0 6.7 6.7l1.3-2 4.1 1.6v3.1a1.6 1.6 0 0 1-1.7 1.6A15.6 15.6 0 0 1 3.6 5.7 1.6 1.6 0 0 1 5.2 4z"/>',
   balken: `<rect x="3" y="15" width="3" height="5" rx="1" ${F}/><rect x="8" y="12" width="3" height="8" rx="1" ${F}/><rect x="13" y="8.5" width="3" height="11.5" rx="1" ${F}/><rect x="18" y="5" width="3" height="15" rx="1" ${F}/>`,
   wlan: `<path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.6 12.6a9.5 9.5 0 0 1 12.8 0"/><path d="M8.7 15.9a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1.3" ${F}/>`,
   akku: `<rect x="2.5" y="7" width="17" height="10" rx="2.6"/><path d="M22 10.5v3"/><rect x="4.6" y="9.1" width="12.8" height="5.8" rx="1.2" ${F}/>`,
@@ -735,7 +736,7 @@ let berichteListe = null;
 SEITEN.personen = () => {
   $('#inhalt').innerHTML = `
     <div class="spalten drei">
-      <div class="karte"><div class="suche">${ico('suche')}<input id="p-suche" placeholder="Name oder ID eingeben …" autocomplete="off"></div>
+      <div class="karte"><div class="suche">${ico('suche')}<input id="p-suche" placeholder="Name, Telefonnummer oder ID …" autocomplete="off"></div>
         <div class="liste" id="p-liste" style="margin-top:12px">${leer('Mindestens zwei Buchstaben eingeben.', 'suche')}</div></div>
       <div id="p-akte" class="stapel">${z.person ? '' : `<div class="karte">${leer('Person suchen und auswählen.', 'personen')}</div>`}</div>
     </div>`;
@@ -778,7 +779,7 @@ async function personZeigen(id) {
             <div><span>Geburtsdatum</span>${esc(p.dateofbirth || '–')}</div>
             <div><span>Geschlecht</span>${esc(GESCHLECHT[p.sex] || p.sex || '–')}</div>
             <div><span>Größe</span>${p.height ? esc(p.height) + ' cm' : '–'}</div>
-            <div><span>Telefon</span>${esc(p.telefon || '–')}</div>
+            <div><span>Telefon</span>${p.telefon ? esc(p.telefon) : '<span class="blass">nicht eingetragen</span>'}</div>
             <div><span>Fahrzeuge</span>${p.fahrzeuge.length}</div>
             <div><span>Einträge</span>${p.vorstrafen.length}</div>
           </div>
@@ -794,7 +795,9 @@ async function personZeigen(id) {
     <div class="spalten">
       <div class="karte"><h2>${ico('stift')}Akte</h2>
         <label class="feldname" style="margin-top:0">Notizen</label><textarea id="a-notizen" maxlength="4000">${esc(a.notizen || '')}</textarea>
-        <label class="feldname">Foto (Bildadresse, https://…)</label><input id="a-foto" value="${esc(a.foto || '')}" maxlength="255">
+        <label class="feldname">Telefonnummer${p.telefonHandy ? ` <span class="blass">(Handy: ${esc(p.telefonHandy)})</span>` : ''}</label>
+        <input id="a-telefon" value="${esc(a.telefon || '')}" maxlength="30" placeholder="${esc(p.telefonHandy ? 'leer lassen = Nummer vom Handy' : 'z. B. 555-0142')}">
+        <label class="feldname">Foto-Link (https://…)</label><input id="a-foto" value="${esc(a.foto || '')}" maxlength="255">
         <div class="zeile zwischen" style="margin-top:12px">
           <label class="delikt" style="padding:0"><input type="checkbox" id="a-gefaehrlich" ${wahr(a.gefaehrlich) ? 'checked' : ''}><span>Als gefährlich markieren</span></label>
           <button class="knopf" id="a-speichern">${ico('haken')}Speichern</button></div>
@@ -818,7 +821,9 @@ async function personZeigen(id) {
       <div class="titel">#${b.id} ${esc(b.titel)}</div><div class="unter">${esc(b.art)} · ${esc(b.datum)}</div></div></div>`).join('') || leer('Keine Berichte.')}</div></div>`;
 
   $('#a-speichern').addEventListener('click', async () => {
-    const r2 = await anfrage('person_speichern', { identifier: id, notizen: $('#a-notizen').value, foto: $('#a-foto').value.trim(), gefaehrlich: $('#a-gefaehrlich').checked });
+    const r2 = await anfrage('person_speichern', {
+      identifier: id, notizen: $('#a-notizen').value, telefon: $('#a-telefon').value.trim(), foto: $('#a-foto').value.trim(), gefaehrlich: $('#a-gefaehrlich').checked,
+    });
     if (r2.ok) { melde('Akte gespeichert.', 'gut'); personZeigen(id); }
   });
   $('#a-strafe').addEventListener('click', () => { z.strafe.person = { identifier: id, name }; oeffneApp('bussgelder'); });
@@ -1152,7 +1157,8 @@ SEITEN.leitstelle = async () => {
         <div class="karte einsatz p${x.prioritaet}">
           <div class="zeile zwischen"><div class="zeile"><span class="marke ${PRIO[x.prioritaet][0]}">${PRIO[x.prioritaet][1]}</span>
             <span style="font-weight:700;font-size:15px">#${x.id} ${esc(x.titel)}</span></div><span class="blass zahlen">${esc(x.zeit)}</span></div>
-          <div class="zeile gedaempft klein-text" style="margin-top:6px;gap:6px">${ico('ort')}${esc(x.strasse || 'Ort unbekannt')}${x.von ? ' · gemeldet von ' + esc(x.von) : ''}</div>
+          <div class="zeile gedaempft klein-text" style="margin-top:6px;gap:6px">${ico('ort')}${esc(x.strasse || 'Ort unbekannt')}${x.von ? ' · gemeldet von ' + esc(x.von) : ''}
+            ${x.telefon ? `<span class="zeile" style="gap:5px;margin-left:6px;color:var(--text)">${ico('telefon')}Rückruf ${esc(x.telefon)}</span>` : ''}</div>
           ${x.beschreibung ? `<div style="margin-top:8px">${esc(x.beschreibung)}</div>` : ''}
           <div class="chips" style="margin-top:10px">${x.einheiten.map((n) => `<span class="chip">${ico('leitstelle')}${esc(n)}</span>`).join('') || '<span class="blass klein-text">Noch keine Einheit</span>'}</div>
           <div class="aktionen"><button class="knopf klein" data-annehmen="${x.id}">${ico('haken')}Annehmen</button>

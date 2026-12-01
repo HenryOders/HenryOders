@@ -13,7 +13,7 @@ Ein mobiles Datenterminal (MDT) für Polizeibeamte auf ESX-Servern. Der Beamte h
 
 **Apps**
 - **Leitstelle:** offene Einsätze mit Priorität, annehmen (Wegpunkt wird gesetzt, Status springt auf 10-97), abschließen, selbst anlegen. Dazu alle Einheiten mit Rufname und Funkstatus.
-- **Personen:** Bürger suchen, Akte mit Notizen, Foto und „gefährlich“-Markierung, Lizenzen, Fahrzeuge, Strafregister, Haftbefehle, Fahndungen und Berichte zur Person
+- **Personen:** Bürger nach Name, Telefonnummer oder ID suchen, Akte mit Telefonnummer, Notizen, Foto und „gefährlich“-Markierung, Lizenzen, Fahrzeuge, Strafregister, Haftbefehle, Fahndungen und Berichte zur Person
 - **Fahrzeuge:** Kennzeichen abfragen, Halter, Modell, „gestohlen“-Meldung, Notizen, Fahndungen
 - **Berichte:** schreiben (mit Vorlage), beteiligte Personen verknüpfen, suchen, lesen, löschen
 - **Bußgelder:** Katalog mit 42 Delikten in fünf Kategorien, Strafrechner, Strafe verhängen mit Eintrag ins Strafregister, Rechnung oder Abbuchung und optional Haft über dein Gefängnis-Skript
@@ -32,7 +32,9 @@ Sitzt ein Beamter vorne in einem Einsatzfahrzeug, erscheint am Bildschirmrand di
 
 Mit einer Taste friert der Beamte die Anzeige ein, mit einer zweiten öffnet er das Tablet direkt bei der Fahrzeugakte.
 
-**Notruf für alle Spieler:** `/notruf <Text>` oder `/911 <Text>` erzeugt einen Einsatz am Standort des Anrufers, mit Kartenmarkierung für die Beamten im Dienst.
+**Notruf für alle Spieler:** `/notruf <Text>` oder `/911 <Text>` erzeugt einen Einsatz am Standort des Anrufers, mit Kartenmarkierung für die Beamten im Dienst. In der Leitstelle steht die Rückrufnummer des Anrufers dabei.
+
+**Telefonnummern:** Beamte tragen die Nummer in der Personenakte ein. Speichert dein Handy-Skript die Nummer in der Tabelle `users` (Spalte `phone_number`, z. B. bei gcphone, npwd oder esx_phone), liest das Tablet sie automatisch mit. Eine eingetragene Nummer hat Vorrang. Bei der Suche zählen nur die Ziffern: `555-0142`, `555 0142` und `5550142` finden dieselbe Person.
 
 ## Installation
 
@@ -53,7 +55,7 @@ Voraussetzungen: ESX Legacy und oxmysql. Für Rechnungen `esx_billing`, für das
 
 ### Von Version 1 aktualisieren
 
-Ordner ersetzen und Server neu starten. Die neuen Tabellen werden automatisch angelegt, alle Akten, Berichte und Strafregister bleiben erhalten. Eine eigene `config.lua` aus Version 1 funktioniert weiter (fehlende Einstellungen bekommen Standardwerte), die neuen Abschnitte kannst du aus der neuen `config.lua` übernehmen.
+Ordner ersetzen und Server neu starten. Die neuen Tabellen und die Spalte für die Telefonnummer werden automatisch angelegt, alle Akten, Berichte und Strafregister bleiben erhalten. Eine eigene `config.lua` aus Version 1 funktioniert weiter (fehlende Einstellungen bekommen Standardwerte), die neuen Abschnitte kannst du aus der neuen `config.lua` übernehmen.
 
 ## Bedienung
 
@@ -87,7 +89,7 @@ Alle Tasten kann jeder Spieler in GTA unter Einstellungen → Tastenbelegung →
 | `Config.Befehl`, `Config.Taste`, `Config.Item` | Befehl, Standardtaste und optional ein Item zum Öffnen |
 | `Config.NotrufBefehle`, `Config.NotrufSperre` | Befehle für den Notruf und Sperrzeit zwischen zwei Notrufen |
 | `Config.EinsatzBlips` | Einsätze als Markierung auf der Karte |
-| `Config.Datenbank` | Tabellen automatisch anlegen, Lizenzen anzeigen (esx_license), Telefonspalte in `users` |
+| `Config.Datenbank` | Tabellen automatisch anlegen, Lizenzen anzeigen (esx_license), Telefonnummer vom Handy-Skript: `Telefonspalte = 'auto'` sucht `users.phone_number`, ein eigener Spaltenname geht auch, `false` schaltet es aus |
 | `Config.Bussgeld.Modus` | `'billing'` = Rechnung über esx_billing, `'direkt'` = sofort vom Bankkonto auf das Gesellschaftskonto, `'aus'` = nur ins Strafregister |
 | `Config.Haft` | Monate im Katalog in Sekunden umrechnen und dein Gefängnis-Skript aufrufen (Beispiel für esx_jail in der Datei) |
 | `Config.Status` | Funkcodes mit Text und Farbe für den Status |
@@ -132,7 +134,7 @@ Dienstbeginn und -ende werden in `mdt_dienstzeiten` gespeichert. Verlässt ein B
 ## Getestet
 
 - Lua: Syntax aller Dateien mit Lua 5.4 geprüft, ebenso das Auffüllen alter Einstellungen.
-- Datenbank: Tabellen wie beim Serverstart zweimal eingespielt, alle 67 Abfragen gegen MariaDB 10.11 mit einer ESX-Testdatenbank ausgeführt, ohne Fehler. Dienstzeit-Summen (diese Woche, letzte Woche, gesamt), Kennzeichen mit Leerzeichen am Ende und das Schließen offener Dienste nach einem Neustart mit echten Daten nachgerechnet.
+- Datenbank: Tabellen wie beim Serverstart zweimal eingespielt, alle 72 Abfragen gegen MariaDB 10.11 mit einer ESX-Testdatenbank ausgeführt, ohne Fehler. Mit echten Daten nachgerechnet: Dienstzeit-Summen (diese Woche, letzte Woche, gesamt), Kennzeichen mit Leerzeichen am Ende, das Schließen offener Dienste nach einem Neustart, die Suche nach Telefonnummern (eingetragen und vom Handy) und das Nachrüsten der Spalte `telefon` in einer Tabelle aus Version 1.
 - Oberfläche: alle Apps, Dialoge, Sperrbildschirm, Statusmenü, Dienstwechsel, Benachrichtigungen und die Scanner-Anzeige in Chromium mit Testdaten durchgeklickt, ohne Fehler in der Konsole.
 - Auf einem laufenden FiveM-Server ist die Ressource noch nicht getestet. Wenn etwas nicht passt, steht der Fehler mit `[polizei_tablet]` in der Server-Konsole oder mit F8 in der Client-Konsole.
 

@@ -142,12 +142,32 @@ local function deliktListe(ids)
     return liste, geld, haft, namen
 end
 
-local function telefonSpalte()
-    local spalte = Config.Datenbank.Telefonspalte
-    if type(spalte) == 'string' and spalte:match('^[%w_]+$') then
-        return ', `' .. spalte .. '` AS telefon'
-    end
+-- Telefonnummern: von Beamten in der Akte eingetragen (mdt_personen.telefon) oder vom Handy-Skript (Spalte in users,
+-- wird beim Start erkannt, siehe Config.Datenbank.Telefonspalte)
+local telefonSpalteName = nil
+
+local function telefonSpalte(praefix)
+    if telefonSpalteName then return ', ' .. (praefix or '') .. '`' .. telefonSpalteName .. '` AS telefon_handy' end
     return ''
+end
+
+local function telefonText(wert)
+    if wert == nil or wert == '' then return nil end
+    return text(tostring(wert), 30)
+end
+
+-- Nur die Ziffern vergleichen, damit 555-0142, 555 0142 und 5550142 dasselbe sind
+local function nurZiffern(spalte)
+    return "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(" .. spalte .. ", '-', ''), ' ', ''), '/', ''), '(', ''), ')', ''), '+', '')"
+end
+
+local function telefonVon(identifier)
+    local eingetragen = telefonText(MySQL.scalar.await('SELECT telefon FROM mdt_personen WHERE identifier = ?', { identifier }))
+    if eingetragen then return eingetragen end
+    if telefonSpalteName then
+        return telefonText(MySQL.scalar.await('SELECT `' .. telefonSpalteName .. '` FROM users WHERE identifier = ?', { identifier }))
+    end
+    return nil
 end
 
 local function modellVon(fahrzeugJson)
@@ -175,7 +195,7 @@ local function einsatzListe()
         for _, name in pairs(e.einheiten) do einh[#einh + 1] = name end
         liste[#liste + 1] = {
             id = e.id, titel = e.titel, beschreibung = e.beschreibung, prioritaet = e.prioritaet,
-            strasse = e.strasse, zeit = e.zeit, von = e.von, einheiten = einh, coords = e.coords,
+            strasse = e.strasse, zeit = e.zeit, von = e.von, telefon = e.telefon, einheiten = einh, coords = e.coords,
         }
     end
     table.sort(liste, function(a, b)
@@ -201,6 +221,7 @@ local function einsatzErstellen(daten)
         prioritaet = math.floor(zahl(daten.prioritaet, 1, 3, 2)),
         coords = { x = zahl(c.x, -10000, 10000, 0.0), y = zahl(c.y, -10000, 10000, 0.0), z = zahl(c.z, -1000, 3000, 0.0) },
         strasse = text(daten.strasse, 80),
+        telefon = telefonText(daten.telefon),
         von = text(daten.von, 60),
         zeit = os.date('%H:%M'),
         einheiten = {},
@@ -339,9 +360,22 @@ end
 A.personen_suche = function(_, _, d)
     local suche = text(d.text, 60)
     if #suche < 2 then return { liste = {} } end
-    local liste = MySQL.query.await(
-        "SELECT identifier, firstname, lastname, dateofbirth, sex FROM users WHERE CONCAT(firstname, ' ', lastname) LIKE ? OR identifier = ? ORDER BY lastname LIMIT 30",
-        { '%' .. suche .. '%', suche }) or {}
+    local liste
+    local ziffern = suche:gsub('%D', '')
+    if suche:match('^[%d%s%+%-/%(%)]+$') and #ziffern >= 3 then
+        local sql = 'SELECT u.identifier, u.firstname, u.lastname, u.dateofbirth, u.sex FROM users u LEFT JOIN mdt_personen p ON p.identifier = u.identifier WHERE '
+            .. nurZiffern('p.telefon') .. ' LIKE ?'
+        local werte = { '%' .. ziffern .. '%' }
+        if telefonSpalteName then
+            sql = sql .. ' OR ' .. nurZiffern('u.`' .. telefonSpalteName .. '`') .. ' LIKE ?'
+            werte[2] = '%' .. ziffern .. '%'
+        end
+        liste = MySQL.query.await(sql .. ' ORDER BY u.lastname LIMIT 30', werte) or {}
+    else
+        liste = MySQL.query.await(
+            "SELECT identifier, firstname, lastname, dateofbirth, sex FROM users WHERE CONCAT(firstname, ' ', lastname) LIKE ? OR identifier = ? ORDER BY lastname LIMIT 30",
+            { '%' .. suche .. '%', suche }) or {}
+    end
     local gesucht = {}
     for _, r in ipairs(MySQL.query.await('SELECT DISTINCT identifier FROM mdt_haftbefehle WHERE aktiv = 1') or {}) do
         gesucht[r.identifier] = true
@@ -355,7 +389,10 @@ A.person = function(_, _, d)
     local p = MySQL.single.await('SELECT identifier, firstname, lastname, dateofbirth, sex, height' .. telefonSpalte() ..
         ' FROM users WHERE identifier = ?', { id })
     if not p then return { fehler = 'Person nicht gefunden.' } end
-    p.akte = MySQL.single.await('SELECT notizen, foto, gefaehrlich FROM mdt_personen WHERE identifier = ?', { id }) or {}
+    p.akte = MySQL.single.await('SELECT notizen, foto, gefaehrlich, telefon FROM mdt_personen WHERE identifier = ?', { id }) or {}
+    p.telefonHandy = telefonText(p.telefon_handy)
+    p.telefon_handy = nil
+    p.telefon = telefonText(p.akte.telefon) or p.telefonHandy
     p.lizenzen = {}
     if Config.Datenbank.Lizenzen then
         p.lizenzen = MySQL.query.await(
@@ -386,9 +423,13 @@ A.person_speichern = function(_, _, d)
     if id == '' then return { fehler = 'Keine Person gewählt.' } end
     local notizen, foto, gefaehrlich = text(d.notizen, 4000), text(d.foto, 255), d.gefaehrlich and 1 or 0
     if foto ~= '' and not foto:match('^https://') then foto = '' end
+    local telefon = text(d.telefon, 30)
+    if telefon ~= '' and not telefon:match('^[%d%s%+%-/%(%)]+$') then
+        return { fehler = 'Telefonnummer: nur Ziffern, Leerzeichen und + - / ( ) erlaubt.' }
+    end
     MySQL.query.await(
-        'INSERT INTO mdt_personen (identifier, notizen, foto, gefaehrlich) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE notizen = ?, foto = ?, gefaehrlich = ?',
-        { id, notizen, foto, gefaehrlich, notizen, foto, gefaehrlich })
+        "INSERT INTO mdt_personen (identifier, notizen, foto, gefaehrlich, telefon) VALUES (?, ?, ?, ?, NULLIF(?, '')) ON DUPLICATE KEY UPDATE notizen = ?, foto = ?, gefaehrlich = ?, telefon = NULLIF(?, '')",
+        { id, notizen, foto, gefaehrlich, telefon, notizen, foto, gefaehrlich, telefon })
     scanLeeren()
     anPolizei('personen')
     return { ok = true }
@@ -490,9 +531,9 @@ A.fahndung_neu = function(_, xPlayer, d)
     if titel == '' then return { fehler = 'Bitte einen Titel angeben.' } end
     local kennzeichen = art == 'fahrzeug' and text(d.kennzeichen, 12):upper() or nil
     local ident = text(d.identifier, 60)
-    MySQL.insert.await('INSERT INTO mdt_fahndungen (art, titel, beschreibung, kennzeichen, identifier, beamter) VALUES (?, ?, ?, ?, ?, ?)',
-        { art, titel, text(d.beschreibung, 1000), kennzeichen ~= '' and kennzeichen or nil, ident ~= '' and ident or nil,
-          beamterText(xPlayer) })
+    MySQL.insert.await(
+        "INSERT INTO mdt_fahndungen (art, titel, beschreibung, kennzeichen, identifier, beamter) VALUES (?, ?, ?, NULLIF(?, ''), NULLIF(?, ''), ?)",
+        { art, titel, text(d.beschreibung, 1000), kennzeichen or '', ident, beamterText(xPlayer) })
     scanLeeren()
     anPolizei('fahndungen', 'Neue Fahndung: ' .. titel)
     return { ok = true }
@@ -998,7 +1039,7 @@ RegisterNetEvent('polizei_tablet:notruf', function(nachricht, coords, strasse)
     end
     letzterNotruf[quelle] = jetzt
     local id = einsatzErstellen({ titel = 'Notruf', beschreibung = nachricht, prioritaet = 2, coords = coords, strasse = strasse,
-        von = xPlayer.getName() })
+        von = xPlayer.getName(), telefon = telefonVon(xPlayer.identifier) })
     if id then xPlayer.showNotification('Dein Notruf ist bei der Polizei eingegangen.') end
 end)
 
@@ -1033,6 +1074,37 @@ wennDatenbankBereit(function()
         end
     end
     MySQL.update.await('UPDATE mdt_dienstzeiten SET ende = letzte, sekunden = TIMESTAMPDIFF(SECOND, beginn, letzte) WHERE ende IS NULL')
+
+    local function spalteDa(tabelle, spalte)
+        return (tonumber(MySQL.scalar.await(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            { tabelle, spalte })) or 0) > 0
+    end
+
+    -- Version 1 und 2 hatten noch keine Telefonnummer in der Akte
+    if not spalteDa('mdt_personen', 'telefon') then
+        local ok, fehler = pcall(MySQL.query.await, 'ALTER TABLE mdt_personen ADD COLUMN telefon VARCHAR(30) NULL AFTER notizen')
+        if not ok then print(('[polizei_tablet] Spalte telefon konnte nicht angelegt werden: %s'):format(tostring(fehler))) end
+    end
+
+    local spalte = Config.Datenbank.Telefonspalte
+    if spalte == 'auto' then
+        spalte = nil
+        for _, name in ipairs({ 'phone_number', 'phone' }) do
+            if spalteDa('users', name) then
+                spalte = name
+                break
+            end
+        end
+    end
+    if type(spalte) == 'string' and spalte:match('^[%w_]+$') then
+        if spalteDa('users', spalte) then
+            telefonSpalteName = spalte
+            print(('[polizei_tablet] Telefonnummern vom Handy aus users.%s'):format(spalte))
+        else
+            print(('[polizei_tablet] Spalte users.%s gibt es nicht, Telefonnummern nur aus der Akte.'):format(spalte))
+        end
+    end
 end)
 
 -- Alle zwei Minuten: laufende Dienste in der Datenbank markieren, alte Scan-Ergebnisse vergessen
