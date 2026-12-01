@@ -9,7 +9,7 @@ neu setzen willst. Für den Server reicht der Ordner `stream/`.
 |---|---|
 | `texturen.py` | Erzeugt alle 21 Texturen (DDS für GTA, PNG zum Ansehen) und `texturen.json` |
 | `wache.py` | Das Gebäude: Räume, Möbel, Lampen, Kollision, Portale, Außenhülle; schreibt CodeWalker-XML nach `xml/` |
-| `gta_xml.py` | Schreibt die XML-Formate (ydr, ybn, ytd, ytyp, ymap) |
+| `gta_xml.py` | Schreibt die XML-Formate (ydr, ybn, ytd, ytyp, ymap) und die `_manifest.ymf` (als `.ymf.pso.xml`) |
 | `dds.py`, `png.py`, `pngio.py` | Bilddateien schreiben/lesen |
 | `schrift.py` | Rendert Schrift für Schilder und den 3D-Schriftzug mit Blender (Ergebnis liegt schon in `schrift.npz`) |
 | `cwkonverter/` | Kleines .NET-Programm: XML → GTA-Dateien und Prüfung durch Wiedereinlesen (nutzt CodeWalker.Core) |
@@ -34,7 +34,7 @@ git clone https://github.com/dexyfex/CodeWalker codewalker
 dotnet build -c Release cwkonverter
 cwkonverter/bin/Release/net8.0/cwkonverter konvert xml bin
 cp xml/namen.txt bin/ && cwkonverter/bin/Release/net8.0/cwkonverter pruefe bin
-cp bin/*.ydr bin/*.ybn bin/*.ytd bin/*.ytyp bin/*.ymap ../stream/
+cp bin/*.ydr bin/*.ybn bin/*.ytd bin/*.ytyp bin/*.ymap bin/_manifest.ymf ../stream/
 ```
 
 ## Position ändern
@@ -46,4 +46,5 @@ WELT_POS = (-1300.0, -3100.0, 13.05)   # X, Y, Hoehe des Innenbodens (Bodenhoehe
 WELT_RICHTUNG = 0.0                    # Drehung in Grad; aus /wachepos: Blick + 180
 ```
 
-Danach `python wache.py`, umwandeln und nur `pwache_karte.ymap` nach `stream/` kopieren.
+Danach `python wache.py`, umwandeln und die beiden Karten `pwache_karte.ymap` und `pwache_mlo_milo_.ymap` nach
+`stream/` kopieren.

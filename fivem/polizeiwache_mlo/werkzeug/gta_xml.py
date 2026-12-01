@@ -239,8 +239,9 @@ def licht_schreiben(x, li):
     x.wert('CoronaZBias', '0.1')
     x.vek('Direction', richtung)
     x.vek('Tangent', tangente)
-    x.wert('ConeInnerAngle', fz(li.get('kegel_innen', 5.0)))
-    x.wert('ConeOuterAngle', fz(li.get('kegel_aussen', 60.0)))
+    spot = li.get('typ', 'Point') == 'Spot'
+    x.wert('ConeInnerAngle', fz(li.get('kegel_innen', 5.0) if spot else 0))
+    x.wert('ConeOuterAngle', fz(li.get('kegel_aussen', 60.0) if spot else 0))
     x.vek('Extent', (1, 1, 1))
     x.leer('ProjectedTextureHash')
     x.zu('Item')
@@ -377,7 +378,7 @@ def _basis_archetyp(x, a):
     x.text('textureDictionary', a.get('txd', ''))
     x.leer('clipDictionary')
     x.leer('drawableDictionary')
-    x.leer('physicsDictionary')
+    x.text('physicsDictionary', a.get('physik', ''))
     x.text('assetType', 'ASSET_TYPE_DRAWABLE' if a.get('typ') != 'mlo' else 'ASSET_TYPE_ASSETLESS')
     x.text('assetName', a['name'] if a.get('typ') != 'mlo' else a['name'])
     x.leer('extensions')
@@ -480,7 +481,7 @@ def quat_um_z(grad):
     return (0.0, 0.0, math.sin(h), math.cos(h))
 
 
-def mapdata_schreiben(pfad, name, entities, mlo_instanzen, extents):
+def mapdata_schreiben(pfad, name, entities, mlo_instanzen, extents, content_flags=None):
     """entities / mlo_instanzen: dict(archetyp, pos, rot, lod, flags, guid, ausgaenge)
     extents: (streaming_min, streaming_max, entities_min, entities_max)"""
     smin, smax, emin, emax = extents
@@ -489,7 +490,7 @@ def mapdata_schreiben(pfad, name, entities, mlo_instanzen, extents):
     x.text('name', name)
     x.leer('parent')
     x.wert('flags', 0)
-    x.wert('contentFlags', (1 if entities else 0) | (8 if mlo_instanzen else 0))
+    x.wert('contentFlags', content_flags if content_flags is not None else (1 if entities else 0) | (8 if mlo_instanzen else 0))
     x.vek('streamingExtentsMin', smin)
     x.vek('streamingExtentsMax', smax)
     x.vek('entitiesExtentsMin', emin)
@@ -531,4 +532,42 @@ def mapdata_schreiben(pfad, name, entities, mlo_instanzen, extents):
     x.leer('time')
     x.zu('block')
     x.zu('CMapData')
+    x.speichern(pfad)
+
+
+# ---------------------------------------------------------------------------------------------------- Manifest (_manifest.ymf)
+def manifest_schreiben(pfad, mlo_name, milo_ymap, ytyp_name, bounds_namen):
+    """_manifest.ymf (PSO) eines Innenraums: ymap/ytyp-Abhaengigkeiten (INTERIOR_DATA) und die Kollisionsdateien des Innenraums.
+    Ohne diese Anmeldung stuerzt das Spiel einige Sekunden nach dem Laden des Innenraums ab (GTA5_b3889.exe+93AFD7)."""
+    x = X()
+    x.auf('CPackFileMetaData')
+    x.leer('MapDataGroups', ' itemType="CMapDataGroup"')
+    x.leer('HDTxdBindingArray', ' itemType="CHDTxdAssetBinding"')
+    x.leer('imapDependencies', ' itemType="CImapDependency"')
+    x.auf('imapDependencies_2 itemType="CImapDependencies"')
+    x.auf('Item')
+    x.text('imapName', milo_ymap)
+    x.text('manifestFlags', 'INTERIOR_DATA')
+    x.auf('itypDepArray')
+    x.text('Item', ytyp_name)
+    x.zu('itypDepArray')
+    x.zu('Item')
+    x.zu('imapDependencies_2')
+    x.auf('itypDependencies_2 itemType="CItypDependencies"')
+    x.auf('Item')
+    x.text('itypName', ytyp_name)
+    x.text('manifestFlags', 'INTERIOR_DATA')
+    x.leer('itypDepArray')
+    x.zu('Item')
+    x.zu('itypDependencies_2')
+    x.auf('Interiors itemType="CInteriorBoundsFiles"')
+    x.auf('Item')
+    x.text('Name', mlo_name)
+    x.auf('Bounds')
+    for b in bounds_namen:
+        x.text('Item', b)
+    x.zu('Bounds')
+    x.zu('Item')
+    x.zu('Interiors')
+    x.zu('CPackFileMetaData')
     x.speichern(pfad)

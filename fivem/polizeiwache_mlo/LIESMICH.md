@@ -48,6 +48,14 @@ Vorplatz mit Pollern und einem „POLIZEI“-Schild. Seitenausgang an der Ostsei
 2. In die `server.cfg` schreiben: `ensure polizeiwache_mlo`
 3. Server neu starten und neu verbinden.
 
+**Update von Version 1.0 (Absturz `GTA5_b3889.exe+93AFD7`):** Den alten Ordner `polizeiwache_mlo` vorher **komplett
+löschen**, nicht nur überschreiben. Einige Dateien heißen jetzt anders, und alte Reste im Ordner `stream/` würden sich
+mit den neuen beißen. Danach den Server-Cache leeren (Ordner `cache/` des Servers löschen) und den Server neu starten.
+
+Ursache des Absturzes in 1.0: Die Kollision des Innenraums war dem Spiel nicht als Innenraum-Kollision bekannt.
+Version 1.1 meldet sie über eine `_manifest.ymf` an und verweist im MLO darauf. Genau so wurde derselbe Absturz bei
+einem anderen MLO-Exporter behoben.
+
 ## Wo steht die Wache? (bitte lesen)
 
 Ich kenne dein Grundstück nicht. Deshalb steht die Wache gerade an einem **Platzhalter-Ort** auf dem Flughafengelände
@@ -70,14 +78,16 @@ als der Fußboden, läuft man drinnen über Hügel aus der normalen Spielwelt.
 
 1. CodeWalker öffnen (Weltansicht) und oben auf **Project window** klicken.
 2. Im Projektfenster `File → Open Folder...` und den Ordner `stream` wählen. Damit lädt CodeWalker Modelle, Texturen,
-   Typen und Karte, und du siehst die Wache auch in CodeWalker. Mit der Maus zu X -1300, Y -3100 fliegen.
-3. In der Liste unter `pwache_karte.ymap` das Objekt **`pwache_aussen`** auswählen und bei **Position** die neuen
-   Werte eintragen.
-4. Die MLO-Instanz **`pwache_mlo`** auswählen und **genau dieselbe Position** eintragen.
+   Typen und Karten, und du siehst die Wache auch in CodeWalker. Mit der Maus zu X -1300, Y -3100 fliegen.
+3. Es gibt zwei Karten: `pwache_karte.ymap` (Außenhülle) und `pwache_mlo_milo_.ymap` (Innenraum).
+   In `pwache_karte.ymap` das Objekt **`pwache_aussen`** auswählen und bei **Position** die neuen Werte eintragen.
+4. In `pwache_mlo_milo_.ymap` die MLO-Instanz **`pwache_mlo`** auswählen und **genau dieselbe Position** eintragen.
 5. Wenn du drehen willst, aufpassen: CodeWalker speichert die Drehung bei normalen Objekten umgekehrt. Für eine
    Drehung um z. B. 90° trägst du bei `pwache_aussen` **-90** ein und bei `pwache_mlo` **+90**.
-6. Die ymap auswählen und **Calculate extents** klicken. Ohne diesen Schritt lädt das Spiel die Karte am neuen Ort nicht.
-7. Mit `File → Save Item` speichern und die Datei zurück nach `stream/` kopieren (falls du woanders gespeichert hast).
+6. **Beide** ymaps auswählen und jeweils **Calculate extents** klicken. Ohne diesen Schritt lädt das Spiel die Karten am
+   neuen Ort nicht.
+7. Beide mit `File → Save Item` speichern und zurück nach `stream/` kopieren (falls du woanders gespeichert hast).
+   Die Dateinamen nicht ändern, die `_manifest.ymf` verweist auf `pwache_mlo_milo_`.
 
 Für die Höhe (Z) nimm die Bodenhöhe plus 0,1 m. Dann flimmert der Fußboden nicht mit dem Gelände darunter.
 
@@ -102,9 +112,11 @@ Für die Höhe (Z) nimm die Bodenhöhe plus 0,1 m. Dann flimmert der Fußboden n
 
 | Datei | Inhalt |
 |---|---|
-| `stream/pwache_typen.ytyp` | Typen: 8 Raum-Modelle, Außenhülle, das MLO mit Räumen und Portalen |
-| `stream/pwache_karte.ymap` | Platzierung in der Welt (Außenhülle + Innenraum) |
+| `stream/pwache_mlo.ytyp` | Typen: 8 Raum-Modelle, Außenhülle, das MLO mit Räumen und Portalen |
+| `stream/pwache_karte.ymap` | Platzierung der Außenhülle in der Welt |
+| `stream/pwache_mlo_milo_.ymap` | Platzierung des Innenraums (MLO-Instanz) an derselben Stelle |
 | `stream/pwache_mlo.ybn` | Kollision des Innenraums mit Raum-IDs (Name muss gleich dem MLO sein) |
+| `stream/_manifest.ymf` | Meldet `pwache_mlo.ybn` als Kollision des Innenraums an (ohne sie stürzt das Spiel ab) |
 | `stream/pwache_*.ydr` | Modelle: `aussen` und je eins pro Raum (mit Lampen) |
 | `stream/pwache_txd.ytd` | Alle 21 Texturen |
 | `client.lua` | Befehl `/wachepos` zum Ausmessen der Position |

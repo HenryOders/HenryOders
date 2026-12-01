@@ -66,6 +66,7 @@ static class Programm
                     case ".ytyp": Ytyp(name, daten); break;
                     case ".ymap": Ymap(name, daten); break;
                     case ".ytd": Ytd(name, daten); break;
+                    case ".ymf": Ymf(name, daten); break;
                     default: continue;
                 }
             }
@@ -133,11 +134,11 @@ static class Programm
         {
             if (a is MloArchetype mlo)
             {
-                Console.WriteLine($"        MLO {a.Name}: Räume {mlo.rooms?.Length ?? 0}, Portale {mlo.portals?.Length ?? 0}, Objekte {mlo.entities?.Length ?? 0}");
+                Console.WriteLine($"        MLO {a.Name}: Räume {mlo.rooms?.Length ?? 0}, Portale {mlo.portals?.Length ?? 0}, Objekte {mlo.entities?.Length ?? 0}, physicsDictionary {a._BaseArchetypeDef.physicsDictionary}");
                 foreach (var r in mlo.rooms ?? new MCMloRoomDef[0])
-                    Console.WriteLine($"          Raum {r.RoomName,-12} Objekte {r.AttachedObjects?.Length ?? 0}  Box {r._Data.bbMin} .. {r._Data.bbMax}");
+                    Console.WriteLine($"          Raum {r.RoomName,-12} Objekte {r.AttachedObjects?.Length ?? 0}  Flags {r._Data.flags}  Timecycle {r._Data.timecycleName}  Box {r._Data.bbMin} .. {r._Data.bbMax}");
                 foreach (var p in mlo.portals ?? new MCMloPortalDef[0])
-                    Console.WriteLine($"          Portal {p._Data.roomFrom}->{p._Data.roomTo}  Ecken {p.Corners?.Length ?? 0}");
+                    Console.WriteLine($"          Portal {p._Data.roomFrom}->{p._Data.roomTo}  Flags {p._Data.flags}  Ecken {p.Corners?.Length ?? 0}");
             }
             else Console.WriteLine($"        Archetyp {a.Name} (lodDist {a._BaseArchetypeDef.lodDist})");
         }
@@ -147,9 +148,23 @@ static class Programm
     {
         var f = new YmapFile();
         f.Load(daten);
-        Console.WriteLine($"ymap    {name,-34} Objekte {f.AllEntities?.Length ?? 0}  MLO-Instanzen {f.MloEntities?.Length ?? 0}");
+        Console.WriteLine($"ymap    {name,-34} Objekte {f.AllEntities?.Length ?? 0}  MLO-Instanzen {f.MloEntities?.Length ?? 0}  contentFlags {f._CMapData.contentFlags}");
         foreach (var e in f.AllEntities ?? new YmapEntityDef[0])
-            Console.WriteLine($"        {e._CEntityDef.archetypeName} bei {e._CEntityDef.position}  lodDist {e._CEntityDef.lodDist}");
+            Console.WriteLine($"        {e._CEntityDef.archetypeName} bei {e._CEntityDef.position}  lodDist {e._CEntityDef.lodDist}  flags {e._CEntityDef.flags}  {e._CEntityDef.lodLevel}{(e.IsMlo ? "  (MLO)" : "")}");
+    }
+
+    static void Ymf(string name, byte[] daten)
+    {
+        var f = new YmfFile();
+        f.Load(daten, null);
+        Console.WriteLine($"ymf     {name,-34} imapDependencies_2 {f.imapDependencies2?.Length ?? 0}  itypDependencies_2 {f.itypDependencies2?.Length ?? 0}  Interiors {f.Interiors?.Length ?? 0}");
+        foreach (var d in f.imapDependencies2 ?? new YmfImapDependency2[0])
+            Console.WriteLine($"        imap {d.Dep.imapName}  Flags {d.Dep.manifestFlags}  ityp [{string.Join(",", d.itypDepArray ?? new MetaHash[0])}]");
+        foreach (var d in f.itypDependencies2 ?? new YmfItypDependency2[0])
+            Console.WriteLine($"        ityp {d.Dep.itypName}  Flags {d.Dep.manifestFlags}");
+        foreach (var i in f.Interiors ?? new YmfInterior[0])
+            Console.WriteLine($"        Innenraum {i.Interior.Name}  Kollision [{string.Join(",", i.Bounds ?? new MetaHash[0])}]");
+        if (Environment.GetEnvironmentVariable("YMF_XML") == "1") Console.WriteLine(PsoXml.GetXml(f.Pso));
     }
 
     static void Ytd(string name, byte[] daten)

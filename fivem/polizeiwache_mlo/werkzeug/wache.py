@@ -21,9 +21,13 @@ SCHRIFT = np.load(os.path.join(HIER, 'schrift.npz'))
 
 PRAEFIX = 'pwache_'
 TXD = PRAEFIX + 'txd'
-MLO_NAME = PRAEFIX + 'mlo'
-YTYP_NAME = PRAEFIX + 'typen'
-YMAP_NAME = PRAEFIX + 'karte'
+MLO_NAME = PRAEFIX + 'mlo'                # MLO-Archetyp = Name der Innenraum-Kollision (.ybn) = Name der Typdatei (.ytyp)
+YTYP_NAME = MLO_NAME
+YMAP_NAME = PRAEFIX + 'karte'              # Karte mit der Aussenhuelle
+MILO_NAME = MLO_NAME + '_milo_'            # Karte nur mit der MLO-Instanz (im _manifest.ymf als INTERIOR_DATA angemeldet)
+RAUM_TIMECYCLE = 'int_gasstation'          # Innenraum-Lichtstimmung aus dem Spiel
+RAUM_FLAGS = 96
+PORTAL_FLAGS_AUSSEN = 8192                 # Durchgang nach draussen ("Use Light Bleed")
 H = 3.2                                  # lichte Raumhoehe
 Z = np.array([0.0, 0.0, 1.0])
 VOLL_UV = [(0, 0), (1, 0), (1, 1), (0, 1)]
@@ -1099,24 +1103,27 @@ def main():
         richtung[tu['achse']] = 1.0 if c > mitten[tu['von']][tu['achse']] else -1.0
         if np.dot(np.cross(ecken[1] - ecken[0], ecken[2] - ecken[0]), richtung) < 0:
             ecken = ecken[::-1]
-        portale.append(dict(von=tu['von'], nach=tu['nach'], ecken=ecken.tolist()))
+        portale.append(dict(von=tu['von'], nach=tu['nach'], ecken=ecken.tolist(),
+                            flags=PORTAL_FLAGS_AUSSEN if 0 in (tu['von'], tu['nach']) else 0))
         zaehler[tu['von']] += 1
         zaehler[tu['nach']] += 1
         for rid in (tu['von'], tu['nach']):
             if rid:
                 extra[rid].append(ecken)
-    raum_defs = [dict(name='limbo', bmin=(0, 0, 0), bmax=(0, 0, 0), objekte=[], portale=zaehler[0], flags=0)]
+    raum_defs = []
     for i, t in enumerate(raeume):
         rid = t.raum
         bmin, bmax = grenzen[t.name]
         pts = np.vstack([bmin, bmax] + extra[rid])
         raum_defs.append(dict(name=RAEUME[rid][0], bmin=pts.min(0) - 0.05, bmax=pts.max(0) + 0.05, objekte=[i], portale=zaehler[rid],
-                              flags=4))
-    mlo_min = np.min([r['bmin'] for r in raum_defs[1:]], axis=0)
-    mlo_max = np.max([r['bmax'] for r in raum_defs[1:]], axis=0)
+                              flags=RAUM_FLAGS, tcm=RAUM_TIMECYCLE))
+    mlo_min = np.min([r['bmin'] for r in raum_defs], axis=0)
+    mlo_max = np.max([r['bmax'] for r in raum_defs], axis=0)
+    raum_defs.insert(0, dict(name='limbo', bmin=mlo_min, bmax=mlo_max, objekte=[], portale=zaehler[0], flags=RAUM_FLAGS, tcm=RAUM_TIMECYCLE))
     mlo_mitte = (mlo_min + mlo_max) / 2
     mlo = dict(name=MLO_NAME, lod=200, bmin=mlo_min, bmax=mlo_max, mitte=mlo_mitte, radius=float(np.linalg.norm(mlo_max - mlo_mitte)),
-               txd='', entities=[dict(archetyp=t.name, pos=(0, 0, 0), lod=150, flags=1572896, guid=1000 + i) for i, t in enumerate(raeume)],
+               txd='', physik=MLO_NAME,
+               entities=[dict(archetyp=t.name, pos=(0, 0, 0), lod=150, flags=1572896, guid=1000 + i) for i, t in enumerate(raeume)],
                raeume=raum_defs, portale=portale)
     gx.maptypes_schreiben(os.path.join(XML, YTYP_NAME + '.ytyp.xml'), YTYP_NAME, archetypen, mlo)
 
@@ -1129,14 +1136,18 @@ def main():
     emin, emax = ecken.min(0), ecken.max(0)
     gx.mapdata_schreiben(os.path.join(XML, YMAP_NAME + '.ymap.xml'), YMAP_NAME,
                          [dict(archetyp=aussen.name, pos=tuple(pos), rot=gx.quat_um_z(-WELT_RICHTUNG), lod=500, flags=1572896, guid=48151)],
-                         [dict(archetyp=MLO_NAME, pos=tuple(pos), rot=gx.quat_um_z(WELT_RICHTUNG), lod=200, flags=1572864, guid=48152,
-                               ausgaenge=zaehler[0])],
-                         (emin - 500, emax + 500, emin, emax))
+                         [], (emin - 500, emax + 500, emin, emax))
+    gx.mapdata_schreiben(os.path.join(XML, MILO_NAME + '.ymap.xml'), MILO_NAME, [],
+                         [dict(archetyp=MLO_NAME, pos=tuple(pos), rot=gx.quat_um_z(WELT_RICHTUNG), lod=200, flags=1572865, guid=48152,
+                               lod_stufe='LODTYPES_DEPTH_HD', ausgaenge=zaehler[0])],
+                         (emin - 100, emax + 100, emin, emax), content_flags=9)
+    gx.manifest_schreiben(os.path.join(XML, '_manifest.ymf.pso.xml'), MLO_NAME, MILO_NAME, YTYP_NAME, [MLO_NAME])
     gx.texturen_schreiben(os.path.join(XML, TXD + '.ytd.xml'), list(TEXTUREN.values()))
 
     # Namen fuer die Pruefung (Hash -> Text) und Daten fuer die Blender-Vorschau
     with open(os.path.join(XML, 'namen.txt'), 'w', encoding='utf-8') as d:
-        d.write('\n'.join([t.name for t in raeume + [aussen]] + [MLO_NAME, TXD, YTYP_NAME, YMAP_NAME] + [r['name'] for r in raum_defs]
+        d.write('\n'.join([t.name for t in raeume + [aussen]] + [MLO_NAME, TXD, YTYP_NAME, YMAP_NAME, MILO_NAME, RAUM_TIMECYCLE]
+                          + [r['name'] for r in raum_defs]
                           + [PRAEFIX + v['t'] for v in MAT.values()]))
     vorschau = {}
     for t in raeume + [aussen]:
