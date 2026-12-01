@@ -99,9 +99,9 @@ Config.Haft = {
 Config.Status = {
     { code = '10-8',  text = 'Einsatzbereit',        farbe = '#2fbf71' },
     { code = '10-97', text = 'Auf Anfahrt',          farbe = '#3b82f6' },
-    { code = '10-23', text = 'Am Einsatzort',        farbe = '#a855f7' },
+    { code = '10-23', text = 'Am Einsatzort',        farbe = '#3b82f6' },
     { code = '10-6',  text = 'Beschäftigt',         farbe = '#eab308' },
-    { code = '10-15', text = 'Mit Festgenommenem',   farbe = '#f97316' },
+    { code = '10-15', text = 'Mit Festgenommenem',   farbe = '#eab308' },
     { code = '10-7',  text = 'Außer Dienst',        farbe = '#6b7280' },
 }
 

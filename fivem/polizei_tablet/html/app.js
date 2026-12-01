@@ -10,7 +10,7 @@ const wahr = (v) => v === true || v === 1 || v === '1';
 const zwei = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => zwei(d.getHours()) + ':' + zwei(d.getMinutes());
 const GESCHLECHT = { m: 'männlich', f: 'weiblich', w: 'weiblich' };
-const PRIO = { 1: ['rot', 'Dringend'], 2: ['gelb', 'Normal'], 3: ['blau', 'Niedrig'] };
+const PRIO = { 1: ['rot', 'Dringend'], 2: ['gelb', 'Normal'], 3: ['grau', 'Niedrig'] };
 const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const POSITIONEN = new Set(['mitte-rechts', 'oben-rechts', 'unten-rechts', 'oben-mitte']);
@@ -78,24 +78,24 @@ function abzeichen(kurz, klasse = 'abzeichen') {
 
 // ------------------------------------------------------------------ Apps
 const APPS = {
-  leitstelle: { name: 'Leitstelle', icon: 'leitstelle', f: ['#8b5cf6', '#5b21b6'] },
-  personen: { name: 'Personen', icon: 'personen', f: ['#6366f1', '#3730a3'] },
-  fahrzeuge: { name: 'Fahrzeuge', icon: 'fahrzeuge', f: ['#14b8a6', '#0f766e'] },
-  berichte: { name: 'Berichte', icon: 'berichte', f: ['#38bdf8', '#0369a1'] },
-  bussgelder: { name: 'Bußgelder', icon: 'bussgelder', f: ['#22c55e', '#15803d'] },
-  haftbefehle: { name: 'Haftbefehle', icon: 'haftbefehle', f: ['#f43f5e', '#be123c'] },
-  fahndungen: { name: 'Fahndungen', icon: 'fahndungen', f: ['#f59e0b', '#b45309'] },
-  scanner: { name: 'Scanner', titel: 'Kennzeichen-Scanner', icon: 'scanner', f: ['#22d3ee', '#0e7490'] },
-  personal: { name: 'Personal', icon: 'personal', f: ['#fb923c', '#c2410c'] },
-  dienst: { name: 'Dienstzeiten', icon: 'dienst', f: ['#34d399', '#047857'] },
-  brett: { name: 'Ansagen', titel: 'Schwarzes Brett', icon: 'brett', f: ['#f472b6', '#be185d'] },
-  handbuch: { name: 'Handbuch', icon: 'handbuch', f: ['#d4a24c', '#8a5a12'] },
-  einstellungen: { name: 'Einstellungen', icon: 'einstellungen', f: ['#94a3b8', '#475569'] },
+  leitstelle: { name: 'Leitstelle', icon: 'leitstelle' },
+  personen: { name: 'Personen', icon: 'personen' },
+  fahrzeuge: { name: 'Fahrzeuge', icon: 'fahrzeuge' },
+  berichte: { name: 'Berichte', icon: 'berichte' },
+  bussgelder: { name: 'Bußgelder', icon: 'bussgelder' },
+  haftbefehle: { name: 'Haftbefehle', icon: 'haftbefehle' },
+  fahndungen: { name: 'Fahndungen', icon: 'fahndungen' },
+  scanner: { name: 'Scanner', titel: 'Kennzeichen-Scanner', icon: 'scanner' },
+  personal: { name: 'Personal', icon: 'personal' },
+  dienst: { name: 'Dienstzeiten', icon: 'dienst' },
+  brett: { name: 'Ansagen', titel: 'Schwarzes Brett', icon: 'brett' },
+  handbuch: { name: 'Handbuch', icon: 'handbuch' },
+  einstellungen: { name: 'Einstellungen', icon: 'einstellungen' },
 };
 const DOCK = ['leitstelle', 'personen', 'fahrzeuge', 'berichte', 'bussgelder'];
 const RASTER = ['haftbefehle', 'fahndungen', 'scanner', 'personal', 'dienst', 'brett', 'handbuch', 'einstellungen'];
 const OHNE_DIENST = new Set(['dienst', 'personal', 'brett', 'handbuch', 'einstellungen']);
-const HINTERGRUENDE = [['nacht', 'Nacht'], ['blaulicht', 'Blaulicht'], ['stahl', 'Stahl'], ['morgen', 'Morgen']];
+const HINTERGRUENDE = [['nacht', 'Nacht'], ['stahl', 'Stahl'], ['schwarz', 'Schwarz'], ['blaulicht', 'Blaulicht']];
 const TREFFER = {
   gestohlen: ['Gestohlen', 'fahrzeuge'], fahndung: ['Fahndung', 'fahndungen'], haftbefehl: ['Haftbefehl', 'haftbefehle'],
   gefaehrlich: ['Gefährlich', 'alarm'], fuehrerschein: ['Ohne Führerschein', 'personen'],
@@ -107,7 +107,7 @@ const VERLAUF_ICON = {
 
 function kachel(id, mitZahl = false) {
   const a = APPS[id];
-  return `<span class="ico-kachel" style="--f1:${a.f[0]};--f2:${a.f[1]}">${ico(a.icon)}${mitZahl ? `<span class="zahl-marke" data-zahl="${id}"></span>` : ''}</span>`;
+  return `<span class="ico-kachel">${ico(a.icon)}${mitZahl ? `<span class="zahl-marke" data-zahl="${id}"></span>` : ''}</span>`;
 }
 const appSymbol = (id) => `<button class="app-symbol" data-app="${id}" title="${esc(APPS[id].titel || APPS[id].name)}">${kachel(id, true)}<span class="name">${esc(APPS[id].name)}</span></button>`;
 
@@ -242,10 +242,7 @@ function initialen(name) {
   return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase();
 }
 function avatar(name, groesse = '', dienst = '') {
-  let h = 0;
-  for (const c of initialen(name) + String(name || '')) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `<span class="avatar ${groesse}" ${dienst ? `data-dienst="${dienst}"` : ''}
-    style="background:linear-gradient(145deg,hsl(${h},68%,58%),hsl(${(h + 40) % 360},60%,34%))">${esc(initialen(name))}</span>`;
+  return `<span class="avatar ${groesse}" ${dienst ? `data-dienst="${dienst}"` : ''}>${esc(initialen(name))}</span>`;
 }
 function tasteName(t) { return String(t || '').replace(/^NUMPAD/i, 'Num ').replace(/^PAGEUP$/i, 'Bild ↑').replace(/^PAGEDOWN$/i, 'Bild ↓'); }
 const kennzahl = (wert, bez) => `<div class="kennzahl"><div class="wert">${esc(wert)}</div><div class="bez">${esc(bez)}</div></div>`;
@@ -574,7 +571,7 @@ function startseite() {
           <div><div class="zeit" ${z.dienst.an ? 'data-dienstzeit="lang"' : ''}>${z.dienst.an ? uhrDauer(laufend()) : '–:––'}</div>
             <div class="seit">${z.dienst.an ? 'Im Dienst seit ' + hhmm(new Date(z.dienst.start)) + ' Uhr' : 'Außer Dienst'}</div></div>
           ${z.dienst.an ? `<button class="knopf rand-gefahr" data-dienst-aus>${ico('strom')}Beenden</button>`
-            : `<button class="knopf gut" data-dienst-an>${ico('dienst')}Dienst beginnen</button>`}
+            : `<button class="knopf" data-dienst-an>${ico('dienst')}Dienst beginnen</button>`}
         </div>
         <div class="wb-status zeile zwischen">${statusKnopf()}<button class="notfall-knopf" data-notfall>${ico('sirene')}10-99</button></div>
       </div>
@@ -683,7 +680,7 @@ function oeffneApp(id) {
       <div class="dienst-gross" style="justify-content:center;flex-direction:column;gap:14px"><div class="uhr-ring aus">${ico('dienst')}</div>
       <div style="font-size:18px;font-weight:700">Du bist außer Dienst</div>
       <div class="gedaempft">Diese App steht erst nach Dienstbeginn zur Verfügung.</div>
-      <button class="knopf gut gross" data-dienst-an>${ico('dienst')}Dienst beginnen</button></div></div>`;
+      <button class="knopf gross" data-dienst-an>${ico('dienst')}Dienst beginnen</button></div></div>`;
     return;
   }
   SEITEN[id]();
@@ -900,7 +897,7 @@ SEITEN.haftbefehle = async () => {
       ${liste.map((h) => `<tr><td><div class="zeile" style="flex-wrap:nowrap">${avatar(h.name, 'klein')}<a class="link" data-person="${esc(h.identifier)}">${esc(h.name)}</a></div></td>
         <td>${esc(h.grund)}</td><td class="klein-text gedaempft">${esc(deliktNamen(h.delikte).join(', ') || '–')}</td><td>${esc(h.beamter)}</td>
         <td class="gedaempft zahlen">${esc(h.datum)}</td>
-        <td class="rechts"><button class="knopf gut klein" data-schliessen="${h.id}" ${recht.haftbefehlSchliessen ? '' : 'disabled'}>${ico('haken')}Vollstreckt</button></td></tr>`).join('')}</tbody></table>`
+        <td class="rechts"><button class="knopf zweit klein" data-schliessen="${h.id}" ${recht.haftbefehlSchliessen ? '' : 'disabled'}>${ico('haken')}Vollstreckt</button></td></tr>`).join('')}</tbody></table>`
     : leer('Keine aktiven Haftbefehle.', 'haken')}</div>`;
   $('#h-neu').addEventListener('click', () => haftbefehlDialog(null));
   $$('#inhalt [data-person]').forEach((el) => el.addEventListener('click', () => { z.person = el.dataset.person; oeffneApp('personen'); }));
@@ -943,13 +940,13 @@ SEITEN.fahndungen = async () => {
   kopfUnter(plural(liste.length, 'aktive Fahndung', 'aktive Fahndungen'));
   kopfAktionen(`<button class="knopf klein" id="fa-neu" ${recht.fahndung ? '' : 'disabled'}>${ico('plus')}Neue Fahndung</button>`);
   $('#inhalt').innerHTML = `<div class="karte"><div class="liste" style="max-height:none">${liste.map((f) => `<div class="eintrag still">
-      <span class="marke ${f.art === 'fahrzeug' ? 'blau' : 'gelb'}">${f.art === 'fahrzeug' ? 'Fahrzeug' : 'Person'}</span>
+      <span class="marke ${f.art === 'fahrzeug' ? 'grau' : 'gelb'}">${f.art === 'fahrzeug' ? 'Fahrzeug' : 'Person'}</span>
       ${f.kennzeichen ? schild(f.kennzeichen, 'klein') : ''}
       <div class="haupt"><div class="titel">${esc(f.titel)}</div>
         <div class="unter">${esc(f.beschreibung || '')}${f.beschreibung ? ' · ' : ''}${esc(f.beamter)} · ${esc(f.datum)}</div></div>
       ${f.identifier ? `<button class="knopf zweit klein" data-person="${esc(f.identifier)}">${ico('personen')}Akte</button>` : ''}
       ${f.kennzeichen ? `<button class="knopf zweit klein" data-kz="${esc(f.kennzeichen)}">${ico('fahrzeuge')}Fahrzeug</button>` : ''}
-      <button class="knopf gut klein" data-schliessen="${f.id}" ${recht.fahndung ? '' : 'disabled'}>${ico('haken')}Erledigt</button></div>`).join('') || leer('Keine aktiven Fahndungen.', 'haken')}</div></div>`;
+      <button class="knopf zweit klein" data-schliessen="${f.id}" ${recht.fahndung ? '' : 'disabled'}>${ico('haken')}Erledigt</button></div>`).join('') || leer('Keine aktiven Fahndungen.', 'haken')}</div></div>`;
   $('#fa-neu').addEventListener('click', () => fahndungDialog({ art: 'person' }));
   $$('#inhalt [data-person]').forEach((el) => el.addEventListener('click', () => { z.person = el.dataset.person; oeffneApp('personen'); }));
   $$('#inhalt [data-kz]').forEach((el) => el.addEventListener('click', () => { z.fahrzeug = el.dataset.kz; oeffneApp('fahrzeuge'); }));
@@ -1022,7 +1019,7 @@ async function berichtZeigen(id) {
   $('#b-rechts').innerHTML = `<div class="karte">
     <div class="zeile zwischen"><span style="font-size:20px;font-weight:700">#${b.id} ${esc(b.titel)}</span>
       <button class="knopf rand-gefahr klein" id="b-loeschen" ${z.daten.rechte.berichtLoeschen ? '' : 'disabled'}>${ico('muell')}Löschen</button></div>
-    <div class="zeile gedaempft klein-text" style="margin:8px 0 14px"><span class="marke blau">${esc(b.art)}</span> ${esc(b.beamter)} · ${esc(b.datum)}</div>
+    <div class="zeile gedaempft klein-text" style="margin:8px 0 14px"><span class="marke grau">${esc(b.art)}</span> ${esc(b.beamter)} · ${esc(b.datum)}</div>
     ${b.personen.length ? `<div class="chips" style="margin-bottom:14px">${b.personen.map((p) => `<span class="chip klickbar" data-person="${esc(p.identifier)}">${ico('personen')}${esc(p.firstname)} ${esc(p.lastname)}</span>`).join('')}</div>` : ''}
     <div class="bericht-text">${esc(b.inhalt)}</div></div>`;
   $$('#b-rechts [data-person]').forEach((el) => el.addEventListener('click', () => { z.person = el.dataset.person; oeffneApp('personen'); }));
@@ -1080,8 +1077,8 @@ SEITEN.bussgelder = () => {
       <div class="karte klebend"><h2>${ico('bussgelder')}Strafe verhängen</h2>
         <label class="feldname" style="margin-top:0">Person</label><div id="s-person"></div>
         <label class="feldname">Gewählte Delikte</label><div id="s-gewaehlt" class="klein-text" style="line-height:1.6"></div>
-        <div class="summe" style="margin:14px 0"><div><span class="gedaempft klein-text">Bußgeld</span><br><b id="s-geld" style="color:var(--gelb2)">0 $</b></div>
-          <div><span class="gedaempft klein-text">Haft</span><br><b id="s-haft" style="color:var(--rot2)">0 Mon.</b></div></div>
+        <div class="summe" style="margin:14px 0"><div><span class="gedaempft klein-text">Bußgeld</span><br><b id="s-geld">0 $</b></div>
+          <div><span class="gedaempft klein-text">Haft</span><br><b id="s-haft">0 Mon.</b></div></div>
         <label class="feldname">Notiz</label><textarea id="s-notiz" maxlength="1000" style="min-height:60px" placeholder="optional"></textarea>
         <div class="zeile" style="margin-top:14px;flex-wrap:nowrap"><button class="knopf zweit" id="s-leeren">Leeren</button>
           <button class="knopf" id="s-ok" style="flex:1" ${z.daten.rechte.strafe ? '' : 'disabled'}>${ico('haken')}Strafe verhängen</button></div>
@@ -1160,7 +1157,7 @@ SEITEN.leitstelle = async () => {
           <div class="chips" style="margin-top:10px">${x.einheiten.map((n) => `<span class="chip">${ico('leitstelle')}${esc(n)}</span>`).join('') || '<span class="blass klein-text">Noch keine Einheit</span>'}</div>
           <div class="aktionen"><button class="knopf klein" data-annehmen="${x.id}">${ico('haken')}Annehmen</button>
             <button class="knopf zweit klein" data-weg="${x.id}">${ico('ort')}Wegpunkt</button>
-            <button class="knopf gut klein" data-zu-einsatz="${x.id}" ${z.daten.rechte.einsatzSchliessen ? '' : 'disabled'}>Abschließen</button></div>
+            <button class="knopf zweit klein" data-zu-einsatz="${x.id}" ${z.daten.rechte.einsatzSchliessen ? '' : 'disabled'}>Abschließen</button></div>
         </div>`).join('') || `<div class="karte">${leer('Keine offenen Einsätze.', 'haken')}</div>`}</div>
       <div class="stapel">
         <div class="karte"><h2>${ico('personal')}Einheiten<span class="rechts-aktion blass">${imDienst} im Dienst</span></h2><div class="liste">${einheiten.map((x) => {
@@ -1378,7 +1375,7 @@ SEITEN.dienst = async () => {
         <div style="flex:1"><div class="gedaempft" style="font-weight:600">${r.imDienst ? 'Im Dienst seit ' + esc(r.seit) + ' Uhr' : 'Außer Dienst'}</div>
           <div class="zeit" ${r.imDienst ? 'data-dienstzeit="lang"' : ''}>${r.imDienst ? uhrDauer(r.laufend) : '0:00:00'}</div></div>
         ${r.imDienst ? `<button class="knopf gross rand-gefahr" data-dienst-aus>${ico('strom')}Dienst beenden</button>`
-          : `<button class="knopf gross gut" data-dienst-an>${ico('dienst')}Dienst beginnen</button>`}
+          : `<button class="knopf gross" data-dienst-an>${ico('dienst')}Dienst beginnen</button>`}
       </div>
     </div>
     <div class="kennzahlen" style="margin:16px 0">${kennzahl(dauerKurz(r.woche), 'Diese Woche')}${kennzahl(dauerKurz(r.vorwoche), 'Letzte Woche')}
@@ -1432,12 +1429,12 @@ async function personalAkte(id) {
   $('#pe-akte').innerHTML = `
     <div class="karte">
       <div class="zeile" style="gap:16px;flex-wrap:nowrap">${avatar(p.name, 'gross', p.imDienst ? 'an' : p.online ? 'online' : '')}
-        <div style="flex:1;min-width:0"><div class="zeile"><span style="font-size:21px;font-weight:700">${esc(p.name)}</span><span class="marke blau">${ico('stern')}${esc(p.rang)}</span>
+        <div style="flex:1;min-width:0"><div class="zeile"><span style="font-size:21px;font-weight:700">${esc(p.name)}</span><span class="marke grau">${ico('stern')}${esc(p.rang)}</span>
           ${p.imDienst ? '<span class="marke gruen">Im Dienst</span>' : p.online ? '<span class="marke grau">In der Stadt</span>' : ''}</div>
           <div class="gedaempft" style="margin-top:3px">${p.rufname ? 'Rufname ' + esc(p.rufname) : 'Kein Rufname'}</div></div></div>
       <div class="kennzahlen drei" style="margin-top:16px">${kennzahl(dauerKurz(p.woche), 'Diese Woche')}${kennzahl(dauerKurz(p.gesamt), 'Gesamt')}${kennzahl(p.anzahl, 'Dienste')}</div>
       ${p.darfAendern || p.darfEintragen ? `<div class="zeile" style="margin-top:16px">
-        ${p.darfAendern ? `<button class="knopf klein gut" data-pa="befoerdern">${ico('pfeil_hoch')}Befördern</button>
+        ${p.darfAendern ? `<button class="knopf klein" data-pa="befoerdern">${ico('pfeil_hoch')}Befördern</button>
           <button class="knopf klein zweit" data-pa="zurueckstufen">${ico('pfeil_runter')}Zurückstufen</button>` : ''}
         ${p.darfEintragen ? `<button class="knopf klein zweit" id="pa-eintrag">${ico('stift')}Eintrag</button>` : ''}
         ${p.darfAendern ? `<button class="knopf klein rand-gefahr" data-pa="entlassen" style="margin-left:auto">${ico('person_minus')}Entlassen</button>` : ''}</div>` : ''}
@@ -1457,7 +1454,7 @@ async function personalAkte(id) {
 
 function personalAktion(p, aktion) {
   const text = {
-    befoerdern: ['Befördern', `${p.name} steigt einen Dienstgrad auf.`, 'gut', 'pfeil_hoch'],
+    befoerdern: ['Befördern', `${p.name} steigt einen Dienstgrad auf.`, '', 'pfeil_hoch'],
     zurueckstufen: ['Zurückstufen', `${p.name} steigt einen Dienstgrad ab.`, '', 'pfeil_runter'],
     entlassen: ['Entlassen', `${p.name} verliert den Job und wird aus dem Dienst entlassen.`, 'gefahr', 'person_minus'],
   }[aktion];
