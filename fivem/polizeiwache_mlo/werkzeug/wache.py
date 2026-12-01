@@ -518,8 +518,9 @@ def gitter(t, a3, d, n, s0, s1, z0, z1, abstand=0.13, st=0.03, mat='dunkelgrau',
         lbox_kol(t, kol, a3, d, n, (s0, s1), (-0.02, 0.02), (z0, z1))
 
 
-def pflanze(t, x, y, hoehe=1.15, topf='dunkelgrau', seed=None):
-    """Topfpflanze: Topf mit Erde und rund 30 schmalen, beidseitig sichtbaren Blaettern, die nach aussen ueberhaengen."""
+def pflanze(t, x, y, hoehe=1.15, topf='dunkelgrau', seed=None, reichweite=0.42):
+    """Topfpflanze: Topf mit Erde und rund 30 schmalen, beidseitig sichtbaren Blaettern, die nach aussen ueberhaengen.
+    reichweite: groesster waagerechter Abstand einer Blattspitze von der Topfmitte (Abstand zur Wand beachten)."""
     rng = np.random.default_rng(seed if seed is not None else int(abs(x * 100 + y * 7)) % 10000)
     zylinder(t, topf, x, y, 0.21, 0, 0.42, seg=12, kol='PLASTIC_HOLLOW', deckel=False)
     zylinder(t, 'braun', x, y, 0.205, 0.4, 0.41, seg=12, kol=False)
@@ -529,6 +530,7 @@ def pflanze(t, x, y, hoehe=1.15, topf='dunkelgrau', seed=None):
         laenge = rng.uniform(0.45, 0.75) * (hoehe - 0.4) / 0.75
         aus = np.array([math.cos(w), math.sin(w), 0.0])
         quer = np.array([-math.sin(w), math.cos(w), 0.0])
+        neigung = min(neigung, (reichweite - 0.08) / (0.95 * laenge))
         fuss = np.array([x, y, 0.41]) + aus * rng.uniform(0.0, 0.08)
         mitte = fuss + aus * laenge * 0.45 * neigung + Z * laenge * (0.75 - 0.25 * neigung)
         spitze = fuss + aus * laenge * 0.95 * neigung + Z * laenge * (0.95 - 0.75 * neigung ** 2)
@@ -666,12 +668,12 @@ def bau_eingang():
         wbox(t, 'dunkelgrau', (-7.2, -2.102, z), (-6.25, -2.1, z + 0.01), kol=False, ohne=('nord', 'unten', 'oben', 'west', 'ost'))
     haengeschild(t, (-7.9, -4.25, 2.62), -90, 0.3, 'EMPFANG')
     # Wartebereich an der Westwand
-    for y in (-4.6, -3.95, -3.3, -2.65):
+    for y in (-4.8, -4.15, -3.5, -2.85):
         stuhl(t, (-15.4, y), 0)
     pinnwand(t, info['w']['wf'], 5.35, 7.25, 1.2, 2.1)
-    pflanze(t, -12.65, -9.25)
-    pflanze(t, -9.25, -9.25)
-    pflanze(t, -15.25, -1.95, hoehe=1.3)
+    pflanze(t, -12.75, -9.15)
+    pflanze(t, -9.15, -9.15)
+    pflanze(t, -15.12, -2.12, hoehe=1.3, reichweite=0.4)
     t.poly('stoff', [(-12.15, -9.7, 0.006), (-9.75, -9.7, 0.006), (-9.75, -8.3, 0.006), (-12.15, -8.3, 0.006)], n=Z, kol=False)
     wandschild(t, info['n']['wf'], tuer_s(info, 'n', -8.6), 2.43, 0.2, 'NUR PERSONAL')
     for x in (-13.4, -8.9):

@@ -7,10 +7,14 @@ erstellt (kein echtes Behördenlogo, keine Inhalte aus anderen Spielen oder Mods
 
 | | |
 |---|---|
-| ![Nacht](vorschau/aussen_nacht.jpg) | ![Grundriss](vorschau/grundriss.jpg) |
-| ![Empfang](vorschau/empfang.jpg) | ![Flur](vorschau/flur.jpg) |
-| ![Zellen](vorschau/zellen.jpg) | ![Verhör](vorschau/verhoer.jpg) |
-| ![Büro](vorschau/buero.jpg) | ![Asservaten](vorschau/asservaten.jpg) |
+| ![Nacht](vorschau/aussen_nacht.jpg) | ![Luftbild](vorschau/luftbild.jpg) |
+| ![Grundriss ohne Dach](vorschau/grundriss.jpg) | ![Empfang](vorschau/empfang.jpg) |
+| ![Flur](vorschau/flur.jpg) | ![Büro](vorschau/buero.jpg) |
+| ![Besprechung](vorschau/besprechung.jpg) | ![Umkleide](vorschau/umkleide.jpg) |
+| ![Verhör](vorschau/verhoer.jpg) | ![Zellen](vorschau/zellen.jpg) |
+| ![Asservaten](vorschau/asservaten.jpg) | |
+
+Die Bilder sind mit Blender gerendert. Im Spiel sieht das Licht anders aus, Formen und Texturen sind aber dieselben.
 
 ## Was drin ist
 
