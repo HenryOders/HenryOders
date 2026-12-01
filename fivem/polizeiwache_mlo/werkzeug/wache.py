@@ -263,6 +263,21 @@ def rahmen(grad):
     return np.cross(Z, f), f
 
 
+def stab(t, mat, a, b, dicke=0.025, kol=False):
+    """Vierkantstab von Punkt a nach Punkt b (beliebig geneigt)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    achse = (b - a) / np.linalg.norm(b - a)
+    hilf = Z if abs(achse[2]) < 0.9 else np.array([1.0, 0, 0])
+    u = np.cross(achse, hilf)
+    u /= np.linalg.norm(u)
+    v = np.cross(achse, u)
+    h = dicke / 2
+    ring = [u * h + v * h, -u * h + v * h, -u * h - v * h, u * h - v * h]
+    for i in range(4):
+        p, q2 = ring[i], ring[(i + 1) % 4]
+        t.poly(mat, [a + p, a + q2, b + q2, b + p], n=(p + q2), kol=kol)
+
+
 def zylinder(t, mat, cx, cy, r, z0, z1, seg=10, kol=None, deckel=True, boden=False):
     pts = [(cx + r * math.cos(2 * math.pi * i / seg), cy + r * math.sin(2 * math.pi * i / seg)) for i in range(seg)]
     for i in range(seg):
@@ -811,7 +826,9 @@ def bau_verhoer():
     wbox(t, 'edelstahl', (-8.6, 3.2, 0.72), (-7.0, 4.0, 0.75), kol='METAL_SOLID_MEDIUM')
     for x, y in ((-8.55, 3.25), (-7.1, 3.25), (-8.55, 3.9), (-7.1, 3.9)):
         wbox(t, 'dunkelgrau', (x, y, 0), (x + 0.05, y + 0.05, 0.72), kol=False, ohne=('unten', 'oben'))
-    wbox(t, 'edelstahl', (-7.85, 3.15, 0.6), (-7.75, 3.2, 0.68), kol=False)              # Haltebuegel
+    for x in (-7.93, -7.69):                                                              # Haltebuegel auf der Platte
+        wbox(t, 'edelstahl', (x, 3.3, 0.75), (x + 0.02, 3.33, 0.8), kol=False, ohne=('unten',))
+    wbox(t, 'edelstahl', (-7.93, 3.3, 0.8), (-7.67, 3.33, 0.82), kol=False)
     stuhl(t, (-7.8, 2.75), 90, sitz='dunkelgrau', gestell='dunkelgrau')
     stuhl(t, (-8.3, 4.5), -90, sitz='dunkelgrau', gestell='dunkelgrau')
     stuhl(t, (-7.3, 4.5), -90, sitz='dunkelgrau', gestell='dunkelgrau')
@@ -870,8 +887,8 @@ def bau_zellen():
     t.poly('gelb', [(5.95, 2.4, 0.005), (6.45, 2.4, 0.005), (6.45, 3.0, 0.005), (5.95, 3.0, 0.005)], n=Z, kol=False)
     o, (r, f) = np.array([3.7, 2.7, 0.0]), rahmen(0)
     for k in range(3):
-        rk, fk = rahmen(k * 120 + 30)
-        lbox(t, 'schwarz', o + fk * 0.18, rk, fk, (-0.012, 0.012), (-0.012, 0.012), (0, 1.35), kol=False, ohne=('unten',))
+        _, fk = rahmen(k * 120 + 30)
+        stab(t, 'schwarz', o + Z * 0.95 + fk * 0.03, o + fk * 0.36, dicke=0.022)
     lbox(t, 'schwarz', o, r, f, (-0.025, 0.025), (-0.025, 0.025), (0.9, 1.45), kol=False)
     lbox(t, 'schwarz', o, r, f, (-0.09, 0.09), (-0.1, 0.08), (1.45, 1.6), kol=False)
     lbox(t, 'dunkelgrau', o, r, f, (-0.045, 0.045), (0.08, 0.16), (1.48, 1.57), kol=False)

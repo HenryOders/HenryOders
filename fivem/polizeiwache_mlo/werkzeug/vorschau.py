@@ -184,7 +184,7 @@ ANSICHTEN = {
     'flur': dict(modus=innen, kamera=((15.2, -0.25, 1.65), (-15, -0.25, 1.5), 20)),
     'zellen': dict(modus=innen, kamera=((6.3, 1.6, 1.7), (-1.5, 7.2, 1.2), 16)),
     'verhoer': dict(modus=innen, kamera=((-5.95, 1.5, 1.75), (-8.7, 6.4, 1.2), 17)),
-    'asservaten': dict(modus=innen, kamera=((7.5, 1.5, 1.7), (13.5, 7.5, 1.0), 17)),
+    'asservaten': dict(modus=innen, kamera=((15.2, 1.55, 1.75), (9.0, 6.6, 1.0), 16)),
     'besprechung': dict(modus=innen, kamera=((7.6, -2.1, 1.75), (15.5, -6.2, 1.2), 18)),
     'umkleide': dict(modus=innen, kamera=((-10.5, 1.6, 1.7), (-15.2, 7.8, 1.0), 17)),
 }
