@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polizei-Tablet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="tablet" class="versteckt" aria-hidden="true">
+  <div class="rahmen">
+    <div class="kamera"></div>
+    <div class="bildschirm">
+      <header class="kopf">
+        <div class="behoerde">
+          <svg class="abzeichen" viewBox="0 0 100 116" aria-hidden="true">
+            <path d="M50 3 L92 16 Q94 60 76 88 Q64 106 50 113 Q36 106 24 88 Q6 60 8 16 Z" fill="#c9a43a" stroke="#7a5c12" stroke-width="2"/>
+            <path d="M50 11 L85 22 Q86 59 70 84 Q60 99 50 105 Q40 99 30 84 Q14 59 15 22 Z" fill="#14325e"/>
+            <path d="M50 26 l4.9 10 11 1.6 -8 7.8 1.9 11 -9.8 -5.2 -9.8 5.2 1.9 -11 -8 -7.8 11 -1.6 z" fill="#e8c860"/>
+            <rect x="20" y="66" width="60" height="17" rx="3" fill="#c9a43a"/>
+            <text id="abzeichen-kurz" x="50" y="79" text-anchor="middle" font-size="12.5" font-weight="800" fill="#14325e"
+                  font-family="Segoe UI, Arial, sans-serif" letter-spacing="1">PD</text>
+          </svg>
+          <div>
+            <div class="behoerde-name" id="behoerde-name">Police Department</div>
+            <div class="behoerde-zusatz" id="behoerde-zusatz">Mobiles Datenterminal</div>
+          </div>
+        </div>
+        <div class="beamter">
+          <div class="beamter-text">
+            <div class="beamter-name" id="beamter-name">–</div>
+            <div class="beamter-rang" id="beamter-rang">–</div>
+          </div>
+          <label class="status-wahl" title="Dein Status">
+            <span class="status-punkt" id="status-punkt"></span>
+            <select id="status-wahl"></select>
+          </label>
+          <button class="knopf gefahr klein" id="notfall" title="Notfallknopf: alle Einheiten erhalten deinen Standort">10-99</button>
+          <div class="uhr" id="uhr">00:00</div>
+          <button class="schliessen" id="schliessen" title="Schließen (Esc)">✕</button>
+        </div>
+      </header>
+
+      <nav class="seitenleiste" id="navigation">
+        <button data-seite="uebersicht" class="aktiv"><span class="symbol">◧</span>Übersicht</button>
+        <button data-seite="personen"><span class="symbol">☺</span>Personen</button>
+        <button data-seite="fahrzeuge"><span class="symbol">⛟</span>Fahrzeuge</button>
+        <button data-seite="haftbefehle"><span class="symbol">⚖</span>Haftbefehle</button>
+        <button data-seite="fahndungen"><span class="symbol">⌖</span>Fahndungen</button>
+        <button data-seite="berichte"><span class="symbol">✎</span>Berichte</button>
+        <button data-seite="bussgelder"><span class="symbol">$</span>Bußgelder</button>
+        <button data-seite="leitstelle"><span class="symbol">☏</span>Leitstelle<span class="zaehler" id="zaehler-einsaetze"></span></button>
+      </nav>
+
+      <main class="inhalt" id="inhalt"></main>
+      <div class="meldungen" id="meldungen"></div>
+      <div class="dialog-hintergrund versteckt" id="dialog"></div>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
