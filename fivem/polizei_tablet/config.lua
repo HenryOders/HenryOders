@@ -1,11 +1,14 @@
 Config = {}
 
--- Behoerde: Name und Kuerzel stehen oben im Tablet und auf dem Abzeichen
+-- Behoerde: Name und Kuerzel stehen auf dem Sperrbildschirm, der Startseite und dem Abzeichen
 Config.Behoerde = {
     Kurz = 'LSPD',
     Name = 'Los Santos Police Department',
     Leitspruch = 'Schützen und Helfen',
 }
+
+-- Sperrbildschirm beim ersten Oeffnen nach dem Einloggen (danach geht das Tablet direkt auf)
+Config.Sperrbildschirm = true
 
 -- Jobs, die das Tablet benutzen duerfen (ESX-Jobname)
 Config.Jobs = {
@@ -21,6 +24,24 @@ Config.Rechte = {
     StrafeVerhaengen = 0,
     BerichtLoeschen = 3,
     EinsatzSchliessen = 0,
+    AnsageSchreiben = 3,       -- Schwarzes Brett: Ansagen schreiben und loeschen
+    PersonalVerwalten = 4,     -- Personal: befoerdern, zurueckstufen, einstellen, entlassen, Eintraege in die Personalakte
+}
+
+-- Dienst: Ein- und Ausstempeln im Tablet, Dienstzeiten werden gespeichert
+Config.Dienst = {
+    Pflicht = false,               -- true: Abfragen, Berichte usw. erst nach Dienstbeginn
+    MeldungenNurImDienst = true,   -- Einsaetze, Kartenmarkierungen und Meldungen nur an Beamte im Dienst
+    StatusImDienst = '10-8',       -- Status nach Dienstbeginn
+    StatusAusserDienst = '10-7',   -- dieser Status beendet den Dienst
+    Wechsel = nil,                 -- eigene Aktion bei Dienstbeginn/-ende, z. B. Dienstkleidung:
+    -- Wechsel = function(quelle, imDienst) TriggerClientEvent('meine_kleidung:dienst', quelle, imDienst) end,
+}
+
+-- Personal: Entlassene Beamte bekommen diesen Job
+Config.Personal = {
+    EntlassenJob = 'unemployed',
+    EntlassenGrad = 0,
 }
 
 -- Oeffnen: Befehl mit Taste (Spieler koennen die Taste in den GTA-Einstellungen aendern) und optional ein Item
@@ -35,8 +56,25 @@ Config.NotrufSperre = 30       -- Sekunden zwischen zwei Notrufen eines Spielers
 -- Einsaetze als Markierung auf der Karte fuer Beamte im Dienst
 Config.EinsatzBlips = true
 
+-- Kennzeichen-Scanner im Streifenwagen: liest die Kennzeichen vor und hinter dir und warnt bei Treffern
+Config.Scanner = {
+    Aktiv = true,                  -- Scanner ueberhaupt anbieten
+    Automatisch = true,            -- beim Einsteigen sofort an (sonst erst mit der Taste)
+    NurEinsatzfahrzeuge = true,    -- nur in Einsatzfahrzeugen (GTA-Fahrzeugklasse 18) und den Modellen unten
+    Modelle = {},                  -- weitere Fahrzeuge, z. B. { 'police4', 'fbi2' }
+    ReichweiteVorne = 40.0,        -- Meter
+    ReichweiteHinten = 25.0,
+    Winkel = 12.0,                 -- Grad links und rechts der Fahrtrichtung
+    Intervall = 300,               -- Millisekunden zwischen zwei Messungen
+    Zwischenspeicher = 20,         -- Sekunden, die ein Ergebnis gueltig bleibt
+    Fuehrerscheine = { 'drive', 'drive_bike', 'drive_truck' }, -- Halter ohne einen davon wird gelb markiert, {} = aus
+    Position = 'mitte-rechts',     -- 'mitte-rechts', 'oben-rechts', 'unten-rechts' oder 'oben-mitte'
+    Tasten = { AnAus = 'F5', Sperren = 'NUMPAD5', Akte = 'NUMPAD6' },
+}
+
 -- ESX-Datenbank: Spalten und Tabellen (Standard: ESX Legacy mit esx_identity und esx_license)
 Config.Datenbank = {
+    TabellenAnlegen = true,    -- fehlende mdt_-Tabellen beim Start automatisch anlegen (aus sql/polizei_tablet.sql)
     Lizenzen = true,           -- Tabelle user_licenses (esx_license)
     Telefonspalte = nil,       -- z. B. 'phone_number', falls dein Handy-Skript die Nummer in users speichert
 }
@@ -68,6 +106,33 @@ Config.Status = {
 }
 
 Config.BerichtArten = { 'Einsatzbericht', 'Festnahme', 'Verkehrsunfall', 'Durchsuchung', 'Zeugenaussage', 'Sonstiges' }
+
+-- Handbuch im Tablet: Funkcodes und Buchstabieralphabet
+Config.Funkcodes = {
+    { code = '10-4',   text = 'Verstanden' },
+    { code = '10-6',   text = 'Beschäftigt' },
+    { code = '10-7',   text = 'Außer Dienst' },
+    { code = '10-8',   text = 'Einsatzbereit' },
+    { code = '10-9',   text = 'Bitte wiederholen' },
+    { code = '10-15',  text = 'Mit Festgenommenem unterwegs' },
+    { code = '10-20',  text = 'Standort' },
+    { code = '10-23',  text = 'Am Einsatzort eingetroffen' },
+    { code = '10-28',  text = 'Kennzeichenabfrage' },
+    { code = '10-29',  text = 'Personenabfrage' },
+    { code = '10-32',  text = 'Person mit Waffe' },
+    { code = '10-38',  text = 'Verkehrskontrolle' },
+    { code = '10-50',  text = 'Verkehrsunfall' },
+    { code = '10-52',  text = 'Rettungsdienst benötigt' },
+    { code = '10-80',  text = 'Verfolgungsfahrt' },
+    { code = '10-97',  text = 'Auf Anfahrt' },
+    { code = '10-99',  text = 'Beamter braucht dringend Hilfe' },
+    { code = 'Code 2', text = 'Dringend, ohne Sirene' },
+    { code = 'Code 3', text = 'Mit Blaulicht und Sirene' },
+    { code = 'Code 4', text = 'Lage unter Kontrolle' },
+}
+Config.Alphabet = { 'Adam', 'Boy', 'Charles', 'David', 'Edward', 'Frank', 'George', 'Henry', 'Ida', 'John', 'King',
+    'Lincoln', 'Mary', 'Nora', 'Ocean', 'Paul', 'Queen', 'Robert', 'Sam', 'Tom', 'Union', 'Victor', 'William',
+    'X-ray', 'Young', 'Zebra' }
 
 -- Bussgeldkatalog: Geld in $, Haft in Monaten
 Config.Bussgelder = {

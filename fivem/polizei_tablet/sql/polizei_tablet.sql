@@ -1,4 +1,5 @@
--- Polizei-Tablet: eigene Tabellen (Personen- und Spielerdaten kommen aus den ESX-Tabellen users, owned_vehicles, user_licenses)
+-- Polizei-Tablet: eigene Tabellen (Spielerdaten kommen aus den ESX-Tabellen users, owned_vehicles, user_licenses, job_grades)
+-- Wird beim Start automatisch eingespielt (Config.Datenbank.TabellenAnlegen), kann aber auch von Hand importiert werden
 
 CREATE TABLE IF NOT EXISTS `mdt_personen` (
     `identifier` VARCHAR(60) NOT NULL,
@@ -71,4 +72,39 @@ CREATE TABLE IF NOT EXISTS `mdt_rufnamen` (
     `identifier` VARCHAR(60) NOT NULL,
     `rufname` VARCHAR(20) NOT NULL,
     PRIMARY KEY (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `mdt_dienstzeiten` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `identifier` VARCHAR(60) NOT NULL,
+    `job` VARCHAR(50) NOT NULL,
+    `beginn` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `letzte` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `ende` DATETIME NULL,
+    `sekunden` INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (`id`),
+    KEY `identifier` (`identifier`),
+    KEY `job_beginn` (`job`, `beginn`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `mdt_personal_log` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `identifier` VARCHAR(60) NOT NULL,
+    `job` VARCHAR(50) NOT NULL,
+    `art` VARCHAR(20) NOT NULL,
+    `text` VARCHAR(255) NOT NULL,
+    `von` VARCHAR(100) NOT NULL,
+    `datum` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `identifier` (`identifier`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `mdt_ansagen` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `titel` VARCHAR(100) NOT NULL,
+    `text` TEXT NOT NULL,
+    `wichtig` TINYINT(1) NOT NULL DEFAULT 0,
+    `autor` VARCHAR(100) NOT NULL,
+    `datum` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
